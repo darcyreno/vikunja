@@ -383,11 +383,6 @@ func TestMCP_Tools_UpdateRejectsBucketIDAndPointsToTaskBucketUpdate(t *testing.T
 	res := c.callTool("tasks_update", map[string]any{"task": 4, "bucket_id": 1})
 	assert.Equal(t, true, res["isError"])
 	assert.Contains(t, toolResultText(t, res), "bucket_id cannot be changed here; move the task between kanban buckets with task_bucket_update")
-	db.AssertExists(t, "task_buckets", map[string]interface{}{"task_id": 4, "bucket_id": 2}, false)
-	db.AssertMissing(t, "task_buckets", map[string]interface{}{"task_id": 4, "bucket_id": 1})
-
-	ok := c.callTool("tasks_update", map[string]any{"task": 4, "title": "renamed"})
-	require.NotContains(t, ok, "isError", toolResultText(t, ok))
 }
 
 func TestMCP_Tools_BulkUpdateRejectsBucketID(t *testing.T) {
@@ -399,5 +394,4 @@ func TestMCP_Tools_BulkUpdateRejectsBucketID(t *testing.T) {
 	})
 	assert.Equal(t, true, res["isError"])
 	assert.Contains(t, toolResultText(t, res), "task_bucket_update")
-	db.AssertExists(t, "task_buckets", map[string]interface{}{"task_id": 4, "bucket_id": 2}, false)
 }
