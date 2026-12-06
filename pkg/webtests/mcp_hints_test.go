@@ -98,7 +98,7 @@ func TestMCP_Hints_InvalidActionArgumentsListAcceptedNames(t *testing.T) {
 		{"project": "1"},
 	} {
 		text := doActionText(t, c, map[string]any{"action": "project_tasks_list", "arguments": args})
-		assert.Regexp(t, regexp.MustCompile(`accepted arguments: project \(required\)`), text)
+		assert.Regexp(t, `accepted arguments: project \(required\)`, text)
 		assert.Contains(t, text, `find_action {"action": "project_tasks_list"}`)
 	}
 }
