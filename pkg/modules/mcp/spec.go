@@ -290,6 +290,7 @@ type inliner struct {
 func inlineRefs(oapi *huma.OpenAPI, s *huma.Schema, depth int) *huma.Schema {
 	return inliner{oapi: oapi}.inline(s, depth, "")
 }
+
 func (in inliner) inline(s *huma.Schema, depth int, path string) *huma.Schema {
 	if s == nil {
 		return nil
@@ -355,6 +356,7 @@ func (in inliner) inline(s *huma.Schema, depth int, path string) *huma.Schema {
 	}
 	return s
 }
+
 func (in inliner) readOnly(s *huma.Schema) bool {
 	if s.ReadOnly {
 		return true
@@ -365,6 +367,7 @@ func (in inliner) readOnly(s *huma.Schema) bool {
 	target := in.oapi.Components.Schemas.SchemaFromRef(s.Ref)
 	return target != nil && target.ReadOnly
 }
+
 func toJSONSchema(oapi *huma.OpenAPI, s *huma.Schema) (*jsonschema.Schema, error) {
 	raw, err := json.Marshal(inlineRefs(oapi, s, 0))
 	if err != nil {
