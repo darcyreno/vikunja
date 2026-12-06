@@ -126,7 +126,7 @@ func inResource(t *tool, resource string) bool {
 func catalogActions(catalog []*tool, action, resource string) []actionInfo {
 	out := []actionInfo{}
 	for _, t := range catalog {
-		if action != "" && t.name != action {
+		if action != "" && t.name != normalizeName(action) {
 			continue
 		}
 		if resource != "" && !inResource(t, resource) {

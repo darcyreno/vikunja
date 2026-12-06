@@ -94,6 +94,7 @@ func TestMCP_Catalog_FindActionReturnsSchemas(t *testing.T) {
 	one := findActions(t, c, map[string]any{"action": "project_tasks_list"})
 	require.Len(t, one, 1)
 	assert.Contains(t, one[0]["input_schema"].(map[string]any)["properties"], "project")
+	assert.Len(t, findActions(t, c, map[string]any{"action": "Project-Tasks-List"}), 1)
 }
 func TestMCP_Catalog_DoActionRoundTrip(t *testing.T) {
 	c := newMCPClient(t, mcpFullToken)
