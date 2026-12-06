@@ -100,7 +100,7 @@ func buildToolSpec(oapi *huma.OpenAPI, op *huma.Operation) (*toolSpec, error) {
 	hasBody := false
 	if _, body := bodyMedia(src); body != nil {
 		fromPath := boundToPathParams(oapi, body, params)
-		body = inlineRefs(oapi, body, 0)
+		body = inliner{oapi: oapi, strip: true, keep: writableReadOnly[op.OperationID]}.inline(body, 0, "")
 		hasBody = true
 		for name, prop := range body.Properties {
 			if prop.ReadOnly || fromPath[name] {
@@ -243,7 +243,54 @@ func bodySchemaOp(oapi *huma.OpenAPI, op *huma.Operation) *huma.Operation {
 	}
 	return item.Put
 }
+
+// Nested Label and User objects name an existing record by id, so they keep it although it is read-only.
+var referenceSchemas = map[string]bool{
+	"Label": true,
+	"User":  true,
+}
+
+// Read-only properties some operations write anyway, by dotted path from the body root; array levels are implicit.
+var writableReadOnly = map[string]map[string]*huma.Schema{
+	"tasks-bulk-create": {
+		"tasks.assignees": assigneeIDs("The users to assign to this task, by id."),
+	},
+	"tasks-bulk-update": {
+		"values.assignees": assigneeIDs(`The users to assign to every task, replacing its current assignees. Only read when "assignees" is in fields.`),
+	},
+}
+
+// The write path reads only the user id.
+func assigneeIDs(description string) *huma.Schema {
+	return &huma.Schema{
+		Type:        "array",
+		Description: description,
+		Items: &huma.Schema{
+			Type: "object",
+			Properties: map[string]*huma.Schema{
+				"id": {
+					Type:        "integer",
+					Format:      "int64",
+					Description: "The id of the user.",
+				},
+			},
+			Required:             []string{"id"},
+			AdditionalProperties: false,
+		},
+	}
+}
+
+// inliner expands refs; with strip set it also drops read-only properties, which an input never carries.
+type inliner struct {
+	oapi  *huma.OpenAPI
+	strip bool
+	keep  map[string]*huma.Schema
+}
+
 func inlineRefs(oapi *huma.OpenAPI, s *huma.Schema, depth int) *huma.Schema {
+	return inliner{oapi: oapi}.inline(s, depth, "")
+}
+func (in inliner) inline(s *huma.Schema, depth int, path string) *huma.Schema {
 	if s == nil {
 		return nil
 	}
@@ -251,8 +298,10 @@ func inlineRefs(oapi *huma.OpenAPI, s *huma.Schema, depth int) *huma.Schema {
 		return &huma.Schema{ReadOnly: s.ReadOnly}
 	}
 	copied := *s
+	refName := ""
 	if s.Ref != "" {
-		if target := oapi.Components.Schemas.SchemaFromRef(s.Ref); target != nil {
+		refName = s.Ref[strings.LastIndex(s.Ref, "/")+1:]
+		if target := in.oapi.Components.Schemas.SchemaFromRef(s.Ref); target != nil {
 			copied = *target
 			copied.ReadOnly = copied.ReadOnly || s.ReadOnly
 			if s.Description != "" {
@@ -264,13 +313,31 @@ func inlineRefs(oapi *huma.OpenAPI, s *huma.Schema, depth int) *huma.Schema {
 	if s.Properties != nil {
 		props := make(map[string]*huma.Schema, len(s.Properties))
 		for k, v := range s.Properties {
-			props[k] = inlineRefs(oapi, v, depth+1)
+			childPath := k
+			if path != "" {
+				childPath = path + "." + k
+			}
+			if in.strip && in.readOnly(v) {
+				switch {
+				case in.keep[childPath] != nil:
+					props[k] = in.keep[childPath]
+				case depth > 0 && k == "id" && referenceSchemas[refName]:
+					writable := *v
+					writable.ReadOnly = false
+					props[k] = &writable
+				}
+				continue
+			}
+			props[k] = in.inline(v, depth+1, childPath)
 		}
 		s.Properties = props
+		if in.strip && s.Required != nil {
+			s.Required = slices.DeleteFunc(slices.Clone(s.Required), func(name string) bool { return props[name] == nil })
+		}
 	}
-	s.Items = inlineRefs(oapi, s.Items, depth+1)
+	s.Items = in.inline(s.Items, depth+1, path)
 	if ap, ok := s.AdditionalProperties.(*huma.Schema); ok {
-		s.AdditionalProperties = inlineRefs(oapi, ap, depth+1)
+		s.AdditionalProperties = in.inline(ap, depth+1, path)
 	}
 	for _, list := range []*[]*huma.Schema{
 		&s.AnyOf,
@@ -282,11 +349,21 @@ func inlineRefs(oapi *huma.OpenAPI, s *huma.Schema, depth int) *huma.Schema {
 		}
 		out := make([]*huma.Schema, len(*list))
 		for i, v := range *list {
-			out[i] = inlineRefs(oapi, v, depth+1)
+			out[i] = in.inline(v, depth+1, path)
 		}
 		*list = out
 	}
 	return s
+}
+func (in inliner) readOnly(s *huma.Schema) bool {
+	if s.ReadOnly {
+		return true
+	}
+	if s.Ref == "" {
+		return false
+	}
+	target := in.oapi.Components.Schemas.SchemaFromRef(s.Ref)
+	return target != nil && target.ReadOnly
 }
 func toJSONSchema(oapi *huma.OpenAPI, s *huma.Schema) (*jsonschema.Schema, error) {
 	raw, err := json.Marshal(inlineRefs(oapi, s, 0))
