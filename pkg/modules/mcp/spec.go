@@ -57,7 +57,7 @@ const formatArgHint = "Pass format=markdown to exchange rich-text fields as Mark
 const serverInstructions = `Rich-text fields (task and project descriptions, comments) are HTML by default. Pass format: "markdown" on read, list and update tools to exchange them as GFM Markdown.
 Read and list tools return every field by default; pass fields to get only the ones you need.
 Filter queries combine conditions with && and ||, not "and"/"or". Call ` + toolFilterSyntax + ` for the full filter syntax.
-If listed, ` + toolFindAction + ` lists more actions than the tools here, with their input schemas. ` + toolDoAction + ` runs one as {"action": "<name>", "arguments": {...}}; put the action's own arguments under "arguments".
+More actions exist than the tools listed: ` + toolFindAction + ` (when listed) returns their names and input schemas, and ` + toolDoAction + ` runs one as {"action": "<name>", "arguments": {...}}, with the action's own arguments under "arguments".
 Many tasks in one call: tasks_bulk_create, tasks_bulk_update (when listed).
 Moving a task to a kanban bucket: project_views_list (find the kanban view), buckets_list (its buckets), then task_bucket_update (when listed).`
 
