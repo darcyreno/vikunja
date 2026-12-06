@@ -51,6 +51,26 @@ func TestExposure(t *testing.T) {
 			"task-labels-create",
 			false,
 		},
+		{
+			"tasks-bulk-create",
+			true,
+		},
+		{
+			"tasks-bulk-update",
+			true,
+		},
+		{
+			"task-bucket-update",
+			true,
+		},
+		{
+			"project-views-list",
+			true,
+		},
+		{
+			"buckets-list",
+			true,
+		},
 	} {
 		op := &huma.Operation{
 			OperationID: tc.id,
