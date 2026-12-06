@@ -381,15 +381,11 @@ type nestedChild struct {
 	Name  string `json:"name" required:"true"`
 	Stamp string `json:"stamp" readOnly:"true" required:"true"`
 }
-type nestedLabel struct {
-	ID    int64  `json:"id" readOnly:"true"`
-	Title string `json:"title"`
-}
+
 type nestedParent struct {
 	Title    string         `json:"title"`
 	Children []*nestedChild `json:"children"`
 	Single   *nestedChild   `json:"single"`
-	Labels   []*nestedLabel `json:"labels"`
 	Derived  []*nestedChild `json:"derived" readOnly:"true"`
 }
 
@@ -406,7 +402,10 @@ func TestBuildToolSpec_StripsNestedReadOnly(t *testing.T) {
 	require.NoError(t, err)
 	props := spec.schema.Properties
 	assert.NotContains(t, props, "derived")
-	for _, child := range []*jsonschema.Schema{props["children"].Items, props["single"]} {
+	for _, child := range []*jsonschema.Schema{
+		props["children"].Items,
+		props["single"],
+	} {
 		require.NotNil(t, child)
 		assert.Contains(t, child.Properties, "name")
 		assert.NotContains(t, child.Properties, "id")

@@ -116,7 +116,7 @@ func TestLabelTaskBulk_V2(t *testing.T) {
 	})
 	t.Run("Label without id is rejected", func(t *testing.T) {
 		p, _, code := put("1", `{"labels":[{"title":"brandnew"}]}`)
-		assert.GreaterOrEqual(t, code, 400)
+		assert.Equal(t, http.StatusNotFound, code)
 		require.NotNil(t, p)
 		assert.Equal(t, models.ErrCodeLabelDoesNotExist, p.Code)
 	})

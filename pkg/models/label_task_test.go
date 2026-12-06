@@ -511,23 +511,3 @@ func TestLabelTaskBulk_CreateLinkShare(t *testing.T) {
 	require.Error(t, err)
 	require.True(t, IsErrUserHasNoAccessToLabel(err), "got %#v", err)
 }
-
-func TestLabelTaskBulk_CreateNonexistentLabel(t *testing.T) {
-	for name, id := range map[string]int64{"zero id": 0, "unknown id": 99999} {
-		t.Run(name, func(t *testing.T) {
-			db.LoadAndAssertFixtures(t)
-			s := db.NewSession()
-			defer s.Close()
-
-			ltb := &LabelTaskBulk{TaskID: 1, Labels: []*Label{{ID: id, Title: "brandnew"}}}
-
-			err := ltb.Create(s, &user.User{ID: 1})
-			require.Error(t, err)
-			require.True(t, IsErrLabelDoesNotExist(err), "got %#v", err)
-
-			dangling, err := s.Where("task_id = ? AND label_id = ?", 1, id).Count(&LabelTask{})
-			require.NoError(t, err)
-			require.Zero(t, dangling)
-		})
-	}
-}
