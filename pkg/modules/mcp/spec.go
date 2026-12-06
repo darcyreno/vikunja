@@ -271,14 +271,14 @@ var unwritable = map[string]map[string]string{
 		"bucket_id": bucketMoveHint,
 	},
 	"tasks-bulk-update": {
-		"values.bucket_id": bucketMoveHint,
+		"bucket_id": bucketMoveHint,
 	},
 }
 
 const bucketMoveHint = "move the task between kanban buckets with task_bucket_update"
 
-func unwritableMessage(path, hint string) string {
-	return path + " cannot be changed here; " + hint
+func unwritableMessage(name, hint string) string {
+	return name + " cannot be changed here; " + hint
 }
 
 func assigneeIDs(description string) *huma.Schema {
@@ -338,7 +338,7 @@ func (in inliner) inline(s *huma.Schema, depth int, path string) *huma.Schema {
 			if path != "" {
 				childPath = path + "." + k
 			}
-			if _, dropped := in.drop[childPath]; dropped {
+			if _, dropped := in.drop[k]; dropped {
 				continue
 			}
 			if in.strip && in.readOnly(v) {
