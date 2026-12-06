@@ -102,6 +102,7 @@ func areasOf(t *tool) []string {
 	area, _, _ := strings.Cut(t.name, "_")
 	return []string{area}
 }
+
 func catalogAreas(catalog []*tool) []string {
 	areas := map[string]bool{}
 	for _, t := range catalog {
@@ -116,6 +117,7 @@ func catalogAreas(catalog []*tool) []string {
 func normalizeName(s string) string {
 	return strings.ReplaceAll(strings.ToLower(strings.TrimSpace(s)), "-", "_")
 }
+
 func inResource(t *tool, resource string) bool {
 	resource = normalizeName(resource)
 	if strings.HasPrefix(t.name, resource+"_") {
@@ -123,6 +125,7 @@ func inResource(t *tool, resource string) bool {
 	}
 	return slices.ContainsFunc(areasOf(t), func(a string) bool { return normalizeName(a) == resource })
 }
+
 func catalogActions(catalog []*tool, action, resource string) []actionInfo {
 	out := []actionInfo{}
 	for _, t := range catalog {
