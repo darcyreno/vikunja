@@ -354,8 +354,12 @@ func TestBulkTaskCreation_CanCreate(t *testing.T) {
 	})
 }
 
-func readOnlyRelations() *Task {
-	return &Task{
+func TestBulkTaskCreation_DoesNotEchoReadOnlyRelations(t *testing.T) {
+	db.LoadAndAssertFixtures(t)
+	s := db.NewSession()
+	defer s.Close()
+
+	task := &Task{
 		Title: "readonly relations",
 		Labels: []*Label{
 			{ID: 1, Title: "Label #1"},
@@ -366,27 +370,13 @@ func readOnlyRelations() *Task {
 		Comments:     []*TaskComment{{Comment: "ghost"}},
 		Reactions:    ReactionMap{"👍": {{ID: 1}}},
 	}
-}
+	btc := &BulkTaskCreation{ProjectID: 1, Tasks: []*Task{task}}
+	require.NoError(t, btc.Create(s, &user.User{ID: 1}))
 
-func assertNoEchoedRelations(t *testing.T, task *Task) {
-	t.Helper()
-	assert.Empty(t, task.Labels)
-	assert.Empty(t, task.RelatedTasks)
-	assert.Empty(t, task.Attachments)
-	assert.Empty(t, task.Comments)
-	assert.Empty(t, task.Reactions)
-}
-
-func TestBulkTaskCreation_DoesNotEchoReadOnlyRelations(t *testing.T) {
-	usr := &user.User{ID: 1}
-
-	t.Run("bulk", func(t *testing.T) {
-		db.LoadAndAssertFixtures(t)
-		s := db.NewSession()
-		defer s.Close()
-
-		btc := &BulkTaskCreation{ProjectID: 1, Tasks: []*Task{readOnlyRelations()}}
-		require.NoError(t, btc.Create(s, usr))
-		assertNoEchoedRelations(t, btc.Tasks[0])
-	})
+	created := btc.Tasks[0]
+	assert.Empty(t, created.Labels)
+	assert.Empty(t, created.RelatedTasks)
+	assert.Empty(t, created.Attachments)
+	assert.Empty(t, created.Comments)
+	assert.Empty(t, created.Reactions)
 }
