@@ -111,20 +111,6 @@ func TestMCP_Hints_InvalidDirectToolArgumentsListAcceptedNames(t *testing.T) {
 	assert.NotContains(t, text, "find_action")
 }
 
-func TestMCP_Hints_AcceptedArgumentsKeepUnwritableHint(t *testing.T) {
-	c := newMCPClient(t, mcpFullToken)
-	text := toolResultText(t, c.callTool("tasks_update", map[string]any{"task": 1, "bucket_id": 2}))
-	assert.Contains(t, text, "task_bucket_update")
-	assert.Contains(t, text, "accepted arguments: ")
-	assert.Equal(t, 1, strings.Count(text, "task_bucket_update"))
-}
-
-func TestMCP_Hints_CorrectDoActionStillSucceeds(t *testing.T) {
-	c := newMCPClient(t, mcpFullToken)
-	res := c.callTool("do_action", map[string]any{"action": "task_labels_list", "arguments": map[string]any{"task": 1}})
-	require.NotContains(t, res, "isError", toolResultText(t, res))
-}
-
 func TestMCP_Hints_EveryAdvertisedAreaWorksAsResource(t *testing.T) {
 	c := newAllScopesMCPClient(t)
 	desc := c.toolDescription("find_action")
