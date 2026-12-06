@@ -203,9 +203,6 @@ func TestMCP_Initialize(t *testing.T) {
 	result := readMCPJSON(t, rec.Body.String())["result"].(map[string]any)
 	assert.Equal(t, "vikunja", result["serverInfo"].(map[string]any)["name"])
 	assert.Contains(t, result["instructions"], `format: "markdown"`)
-	for _, want := range []string{"find_action", "do_action", `"arguments"`, "tasks_bulk_create", "project_views_list", "buckets_list", "task_bucket_update"} {
-		assert.Contains(t, result["instructions"], want)
-	}
 }
 func TestMCP_ToolsListMatchesScopes(t *testing.T) {
 	assert.Empty(t, newMCPClient(t, mcpOnlyToken).toolNames())

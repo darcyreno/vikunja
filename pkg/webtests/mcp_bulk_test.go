@@ -27,14 +27,10 @@ import (
 
 func doAction(t *testing.T, c *mcpClient, action string, args map[string]any, dest any) {
 	t.Helper()
-	res := c.callTool("do_action", map[string]any{
+	callTool(t, c, "do_action", map[string]any{
 		"action":    action,
 		"arguments": args,
-	})
-	require.NotContains(t, res, "isError", toolResultText(t, res))
-	if dest != nil {
-		toolResultJSON(t, res, dest)
-	}
+	}, dest)
 }
 
 func callTool(t *testing.T, c *mcpClient, name string, args map[string]any, dest any) {
@@ -151,7 +147,11 @@ func TestMCP_Kanban_MoveTaskThroughDirectTools(t *testing.T) {
 		} `json:"items"`
 	}
 	callTool(t, c, "buckets_list", map[string]any{"project": 1, "view": kanban}, &buckets)
-	require.NotEmpty(t, buckets.Items)
+	var bucketIDs []int64
+	for _, b := range buckets.Items {
+		bucketIDs = append(bucketIDs, b.ID)
+	}
+	require.Contains(t, bucketIDs, int64(1))
 	callTool(t, c, "task_bucket_update", map[string]any{
 		"project": 1,
 		"view":    kanban,

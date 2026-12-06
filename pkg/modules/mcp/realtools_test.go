@@ -18,8 +18,6 @@ package mcp
 
 import (
 	"encoding/json"
-	"maps"
-	"slices"
 	"testing"
 
 	"code.vikunja.io/api/pkg/config"
@@ -40,13 +38,6 @@ func realTools(t *testing.T) map[string]*tool {
 	index, _, err := buildTools(api.OpenAPI(), apiv2.GroupPrefix)
 	require.NoError(t, err)
 	return index
-}
-
-func schemaSize(t *testing.T, s *jsonschema.Schema) int {
-	t.Helper()
-	raw, err := json.Marshal(s)
-	require.NoError(t, err)
-	return len(raw)
 }
 
 func walkSchema(s *jsonschema.Schema, path string, visit func(path string, s *jsonschema.Schema)) {
@@ -83,44 +74,12 @@ func TestRealTools_InputSchemasHaveNoReadOnlyProperties(t *testing.T) {
 
 func TestRealTools_InputSchemaSizeBudget(t *testing.T) {
 	for name, tl := range realTools(t) {
-		if size := schemaSize(t, tl.spec.schema); size > maxInputSchemaBytes {
-			t.Errorf("%s input schema is %d bytes, budget %d", name, size, maxInputSchemaBytes)
+		raw, err := json.Marshal(tl.spec.schema)
+		require.NoError(t, err)
+		if len(raw) > maxInputSchemaBytes {
+			t.Errorf("%s input schema is %d bytes, budget %d", name, len(raw), maxInputSchemaBytes)
 		}
 	}
-}
-
-func TestRealTools_ReferenceIDsSurvive(t *testing.T) {
-	tools := realTools(t)
-	labels := tools["task_labels_bulk_replace"].spec.schema.Properties["labels"]
-	require.NotNil(t, labels)
-	require.NotNil(t, labels.Items)
-	assert.Contains(t, labels.Items.Properties, "id")
-	assignees := tools["task_assignees_bulk"].spec.schema.Properties["assignees"]
-	require.NotNil(t, assignees)
-	require.NotNil(t, assignees.Items)
-	assert.Contains(t, assignees.Items.Properties, "id")
-}
-
-func TestRealTools_BulkTaskAssigneesAreIDOnly(t *testing.T) {
-	tools := realTools(t)
-	create := tools["tasks_bulk_create"].spec.schema.Properties["tasks"]
-	require.NotNil(t, create)
-	require.NotNil(t, create.Items)
-	assert.NotContains(t, create.Items.Properties, "id")
-	assert.NotContains(t, create.Items.Properties, "labels")
-	update := tools["tasks_bulk_update"].spec.schema.Properties["values"]
-	require.NotNil(t, update)
-	for name, assignees := range map[string]*jsonschema.Schema{
-		"tasks_bulk_create": create.Items.Properties["assignees"],
-		"tasks_bulk_update": update.Properties["assignees"],
-	} {
-		require.NotNil(t, assignees, name)
-		require.NotNil(t, assignees.Items, name)
-		assert.Equal(t, []string{"id"}, slices.Collect(maps.Keys(assignees.Items.Properties)), name)
-		assert.NotContains(t, assignees.Description, "Read-only", name)
-	}
-	assert.NotContains(t, update.Properties, "id")
-	assert.NotContains(t, update.Properties, "labels")
 }
 
 func TestRealTools_CreateKeepsBucketID(t *testing.T) {

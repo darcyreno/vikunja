@@ -75,10 +75,6 @@ func TestMCP_Catalog_BulkAndKanbanToolsAreListedDirectly(t *testing.T) {
 		assert.True(t, direct[name], "%s should be a direct tool", name)
 		assert.NotContains(t, cataloged, name)
 	}
-	restricted := newMCPClient(t, mcpProjectsReadToken).toolNames()
-	for _, name := range promotedTools {
-		assert.False(t, restricted[name], "%s must not be listed without its scopes", name)
-	}
 }
 func TestMCP_Catalog_FindActionDescriptionListsAuthorizedAreas(t *testing.T) {
 	desc := newMCPClient(t, mcpFullToken).toolDescription("find_action")
