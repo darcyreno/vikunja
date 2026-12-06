@@ -94,7 +94,6 @@ func (m *Module) installCatalogTools(srv *mcp.Server, catalog []*tool) {
 	}, m.doActionHandler)
 }
 
-// areasOf is the OpenAPI tags, or the name prefix for an untagged operation.
 func areasOf(t *tool) []string {
 	if len(t.op.Tags) > 0 {
 		return t.op.Tags
@@ -113,7 +112,6 @@ func catalogAreas(catalog []*tool) []string {
 	return slices.Sorted(maps.Keys(areas))
 }
 
-// normalizeName makes hyphen, underscore and case variants of a name equal.
 func normalizeName(s string) string {
 	return strings.ReplaceAll(strings.ToLower(strings.TrimSpace(s)), "-", "_")
 }

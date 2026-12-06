@@ -27,8 +27,6 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// Corrective hints appended to errors a model can fix by changing its call.
-
 func noActionMatchedHint(catalog []*tool) string {
 	return "No action matched. Call find_action with no arguments to list all action names. Areas: " + strings.Join(catalogAreas(catalog), ", ") + "."
 }
@@ -40,7 +38,6 @@ const (
 	listActionsHint     = "call find_action with no arguments to list actions"
 )
 
-// doActionHint corrects the two ways a model malforms do_action's own shape.
 func doActionHint(raw json.RawMessage) string {
 	var root map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &root); err != nil {
@@ -57,7 +54,7 @@ func doActionHint(raw json.RawMessage) string {
 	return ""
 }
 
-// didYouMean suggests a name only from the candidates the caller may use.
+// Candidates are pre-filtered by scope so unauthorized names don't leak.
 func didYouMean(name string, candidates []string) string {
 	want := normalizeName(name)
 	for _, c := range candidates {
@@ -68,7 +65,6 @@ func didYouMean(name string, candidates []string) string {
 	return listActionsHint
 }
 
-// acceptedArgumentsHint lists the top-level arguments, required ones first.
 func (t *tool) acceptedArgumentsHint() string {
 	var required, optional []string
 	for _, name := range slices.Sorted(maps.Keys(t.spec.schema.Properties)) {
@@ -85,8 +81,7 @@ func (t *tool) acceptedArgumentsHint() string {
 	return hint
 }
 
-// catalogCallHint answers a direct tools/call of an authorized catalog action;
-// other unknown names, including unauthorized actions, keep the SDK's error.
+// Unauthorized names keep the SDK's unknown-tool error so their existence doesn't leak.
 func catalogCallHint(catalog []*tool) mcp.Middleware {
 	names := map[string]bool{}
 	for _, t := range catalog {
