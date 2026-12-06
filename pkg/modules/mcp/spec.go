@@ -104,7 +104,7 @@ func buildToolSpec(oapi *huma.OpenAPI, op *huma.Operation) (*toolSpec, error) {
 	hasBody := false
 	if _, body := bodyMedia(src); body != nil {
 		fromPath := boundToPathParams(oapi, body, params)
-		body = inliner{oapi: oapi, strip: true, keep: writableReadOnly[src.OperationID], drop: unwritable[src.OperationID]}.inline(body, 0, "")
+		body = inliner{oapi: oapi, strip: true, drop: unwritable[src.OperationID]}.inline(body, 0)
 		hasBody = true
 		for name, prop := range body.Properties {
 			if fromPath[name] {
@@ -255,16 +255,6 @@ var referenceSchemas = map[string]bool{
 	"User":  true,
 }
 
-// Dotted paths from the body root; array levels are implicit.
-var writableReadOnly = map[string]map[string]*huma.Schema{
-	"tasks-bulk-create": {
-		"tasks.assignees": assigneeIDs("The users to assign to this task, by id."),
-	},
-	"tasks-bulk-update": {
-		"values.assignees": assigneeIDs(`The users to assign to every task, replacing its current assignees. Only read when "assignees" is in fields.`),
-	},
-}
-
 // Accepted by the schema but ignored on write.
 var unwritable = map[string]map[string]string{
 	"tasks-update": {
@@ -281,37 +271,17 @@ func unwritableMessage(name, hint string) string {
 	return name + " cannot be changed here; " + hint
 }
 
-func assigneeIDs(description string) *huma.Schema {
-	return &huma.Schema{
-		Type:        "array",
-		Description: description,
-		Items: &huma.Schema{
-			Type: "object",
-			Properties: map[string]*huma.Schema{
-				"id": {
-					Type:        "integer",
-					Format:      "int64",
-					Description: "The id of the user.",
-				},
-			},
-			Required:             []string{"id"},
-			AdditionalProperties: false,
-		},
-	}
-}
-
 type inliner struct {
 	oapi  *huma.OpenAPI
 	strip bool
-	keep  map[string]*huma.Schema
 	drop  map[string]string
 }
 
 func inlineRefs(oapi *huma.OpenAPI, s *huma.Schema, depth int) *huma.Schema {
-	return inliner{oapi: oapi}.inline(s, depth, "")
+	return inliner{oapi: oapi}.inline(s, depth)
 }
 
-func (in inliner) inline(s *huma.Schema, depth int, path string) *huma.Schema {
+func (in inliner) inline(s *huma.Schema, depth int) *huma.Schema {
 	if s == nil {
 		return nil
 	}
@@ -334,34 +304,27 @@ func (in inliner) inline(s *huma.Schema, depth int, path string) *huma.Schema {
 	if s.Properties != nil {
 		props := make(map[string]*huma.Schema, len(s.Properties))
 		for k, v := range s.Properties {
-			childPath := k
-			if path != "" {
-				childPath = path + "." + k
-			}
 			if _, dropped := in.drop[k]; dropped {
 				continue
 			}
 			if in.strip && in.readOnly(v) {
-				switch {
-				case in.keep[childPath] != nil:
-					props[k] = in.keep[childPath]
-				case depth > 0 && k == "id" && referenceSchemas[refName]:
+				if depth > 0 && k == "id" && referenceSchemas[refName] {
 					writable := *v
 					writable.ReadOnly = false
 					props[k] = &writable
 				}
 				continue
 			}
-			props[k] = in.inline(v, depth+1, childPath)
+			props[k] = in.inline(v, depth+1)
 		}
 		s.Properties = props
 		if in.strip && s.Required != nil {
 			s.Required = slices.DeleteFunc(slices.Clone(s.Required), func(name string) bool { return props[name] == nil })
 		}
 	}
-	s.Items = in.inline(s.Items, depth+1, path)
+	s.Items = in.inline(s.Items, depth+1)
 	if ap, ok := s.AdditionalProperties.(*huma.Schema); ok {
-		s.AdditionalProperties = in.inline(ap, depth+1, path)
+		s.AdditionalProperties = in.inline(ap, depth+1)
 	}
 	for _, list := range []*[]*huma.Schema{
 		&s.AnyOf,
@@ -373,7 +336,7 @@ func (in inliner) inline(s *huma.Schema, depth int, path string) *huma.Schema {
 		}
 		out := make([]*huma.Schema, len(*list))
 		for i, v := range *list {
-			out[i] = in.inline(v, depth+1, path)
+			out[i] = in.inline(v, depth+1)
 		}
 		*list = out
 	}
