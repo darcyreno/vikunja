@@ -34,15 +34,24 @@ func doActionText(t *testing.T, c *mcpClient, args map[string]any) string {
 
 func TestMCP_Hints_DirectCallOfCatalogActionShowsDoAction(t *testing.T) {
 	c := newMCPClient(t, mcpFullToken)
-	res := c.callTool("task_labels_create", map[string]any{"task": 1, "label_id": 7})
+	res := c.callTool("task_labels_create", map[string]any{
+		"task":     1,
+		"label_id": 7,
+	})
 	assert.Equal(t, true, res["isError"])
 	assert.Contains(t, toolResultText(t, res), `"task_labels_create" is not a direct tool; call do_action with {"action": "task_labels_create", "arguments": {...}}`)
 }
 
 func TestMCP_Hints_DirectCallOfUnknownOrUnauthorizedStaysUnknownTool(t *testing.T) {
 	c := newMCPClient(t, mcpFullToken)
-	for _, name := range []string{"nope", "teams_members_add"} {
-		resp := c.rpc("tools/call", map[string]any{"name": name, "arguments": map[string]any{}})
+	for _, name := range []string{
+		"nope",
+		"teams_members_add",
+	} {
+		resp := c.rpc("tools/call", map[string]any{
+			"name":      name,
+			"arguments": map[string]any{},
+		})
 		require.Contains(t, resp, "error", name)
 		msg := resp["error"].(map[string]any)["message"].(string)
 		assert.Contains(t, msg, "unknown tool", name)
@@ -53,8 +62,15 @@ func TestMCP_Hints_DirectCallOfUnknownOrUnauthorizedStaysUnknownTool(t *testing.
 func TestMCP_Hints_FlattenedAndWrongKeyPointToArguments(t *testing.T) {
 	c := newMCPClient(t, mcpFullToken)
 	for _, args := range []map[string]any{
-		{"action": "task_labels_create", "task": 1, "label_id": 7},
-		{"action": "task_labels_create", "params": map[string]any{"task": 1}},
+		{
+			"action":   "task_labels_create",
+			"task":     1,
+			"label_id": 7,
+		},
+		{
+			"action": "task_labels_create",
+			"params": map[string]any{"task": 1},
+		},
 	} {
 		text := doActionText(t, c, args)
 		assert.Contains(t, text, `put the action's parameters under "arguments"`)
@@ -72,10 +88,16 @@ func TestMCP_Hints_StringifiedArguments(t *testing.T) {
 
 func TestMCP_Hints_UnknownActionSuggestsNormalisedName(t *testing.T) {
 	c := newMCPClient(t, mcpFullToken)
-	text := doActionText(t, c, map[string]any{"action": "Task-Labels-List", "arguments": map[string]any{"task": 1}})
+	text := doActionText(t, c, map[string]any{
+		"action":    "Task-Labels-List",
+		"arguments": map[string]any{"task": 1},
+	})
 	assert.Contains(t, text, "tool not found")
 	assert.Contains(t, text, "did you mean task_labels_list?")
-	text = doActionText(t, c, map[string]any{"action": "frobnicate", "arguments": map[string]any{}})
+	text = doActionText(t, c, map[string]any{
+		"action":    "frobnicate",
+		"arguments": map[string]any{},
+	})
 	assert.Contains(t, text, "tool not found")
 	assert.Contains(t, text, `call find_action with no arguments to list actions`)
 	assert.NotContains(t, text, "did you mean")
@@ -83,7 +105,10 @@ func TestMCP_Hints_UnknownActionSuggestsNormalisedName(t *testing.T) {
 
 func TestMCP_Hints_DidYouMeanDoesNotLeakUnauthorizedActions(t *testing.T) {
 	c := newMCPClient(t, mcpFullToken)
-	text := doActionText(t, c, map[string]any{"action": "teams-members-add", "arguments": map[string]any{}})
+	text := doActionText(t, c, map[string]any{
+		"action":    "teams-members-add",
+		"arguments": map[string]any{},
+	})
 	assert.NotContains(t, text, "teams_members_add")
 	assert.NotContains(t, text, "did you mean")
 	assert.Contains(t, text, "find_action")
@@ -91,14 +116,20 @@ func TestMCP_Hints_DidYouMeanDoesNotLeakUnauthorizedActions(t *testing.T) {
 
 func TestMCP_Hints_InvalidActionArgumentsListAcceptedNames(t *testing.T) {
 	c := newMCPClient(t, mcpFullToken)
-	text := doActionText(t, c, map[string]any{"action": "project_tasks_list", "arguments": map[string]any{"project_id": 1}})
+	text := doActionText(t, c, map[string]any{
+		"action":    "project_tasks_list",
+		"arguments": map[string]any{"project_id": 1},
+	})
 	assert.Regexp(t, `accepted arguments: project \(required\)`, text)
 	assert.Contains(t, text, `find_action {"action": "project_tasks_list"}`)
 }
 
 func TestMCP_Hints_InvalidDirectToolArgumentsListAcceptedNames(t *testing.T) {
 	c := newMCPClient(t, mcpFullToken)
-	res := c.callTool("tasks_read", map[string]any{"task": 1, "bogus": true})
+	res := c.callTool("tasks_read", map[string]any{
+		"task":  1,
+		"bogus": true,
+	})
 	text := toolResultText(t, res)
 	assert.Contains(t, text, "accepted arguments: task (required)")
 	assert.NotContains(t, text, "find_action")
