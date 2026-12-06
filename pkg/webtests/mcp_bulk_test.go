@@ -147,7 +147,11 @@ func TestMCP_Kanban_MoveTaskThroughDirectTools(t *testing.T) {
 		} `json:"items"`
 	}
 	callTool(t, c, "buckets_list", map[string]any{"project": 1, "view": kanban}, &buckets)
-	require.NotEmpty(t, buckets.Items)
+	var bucketIDs []int64
+	for _, b := range buckets.Items {
+		bucketIDs = append(bucketIDs, b.ID)
+	}
+	require.Contains(t, bucketIDs, int64(1))
 	callTool(t, c, "task_bucket_update", map[string]any{
 		"project": 1,
 		"view":    kanban,
