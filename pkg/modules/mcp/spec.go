@@ -103,7 +103,7 @@ func buildToolSpec(oapi *huma.OpenAPI, op *huma.Operation) (*toolSpec, error) {
 		body = inliner{oapi: oapi, strip: true, keep: writableReadOnly[op.OperationID]}.inline(body, 0, "")
 		hasBody = true
 		for name, prop := range body.Properties {
-			if prop.ReadOnly || fromPath[name] {
+			if fromPath[name] {
 				continue
 			}
 			if _, clash := props[name]; clash {
