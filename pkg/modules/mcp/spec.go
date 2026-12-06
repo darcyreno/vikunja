@@ -244,13 +244,13 @@ func bodySchemaOp(oapi *huma.OpenAPI, op *huma.Operation) *huma.Operation {
 	return item.Put
 }
 
-// Nested Label and User objects name an existing record by id, so they keep it although it is read-only.
+// Nested references name an existing record by its read-only id.
 var referenceSchemas = map[string]bool{
 	"Label": true,
 	"User":  true,
 }
 
-// Read-only properties some operations write anyway, by dotted path from the body root; array levels are implicit.
+// Dotted paths from the body root; array levels are implicit.
 var writableReadOnly = map[string]map[string]*huma.Schema{
 	"tasks-bulk-create": {
 		"tasks.assignees": assigneeIDs("The users to assign to this task, by id."),
@@ -260,7 +260,6 @@ var writableReadOnly = map[string]map[string]*huma.Schema{
 	},
 }
 
-// The write path reads only the user id.
 func assigneeIDs(description string) *huma.Schema {
 	return &huma.Schema{
 		Type:        "array",
@@ -280,7 +279,6 @@ func assigneeIDs(description string) *huma.Schema {
 	}
 }
 
-// inliner expands refs; with strip set it also drops read-only properties, which an input never carries.
 type inliner struct {
 	oapi  *huma.OpenAPI
 	strip bool
