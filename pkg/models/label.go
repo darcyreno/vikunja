@@ -192,6 +192,10 @@ func getLabelByIDSimple(s *xorm.Session, labelID int64) (*Label, error) {
 }
 
 func GetLabelSimple(s *xorm.Session, l *Label) (*Label, error) {
+	// A zero ID makes xorm drop the condition and return an arbitrary row.
+	if l.ID == 0 {
+		return &Label{}, ErrLabelDoesNotExist{l.ID}
+	}
 	exists, err := s.Get(l)
 	if err != nil {
 		return l, err
