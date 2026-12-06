@@ -130,8 +130,8 @@ func describe(oapi *huma.OpenAPI, op *huma.Operation, spec *toolSpec) string {
 	if spec.hasFormatArg() {
 		s += " " + formatArgHint
 	}
-	for _, path := range slices.Sorted(maps.Keys(spec.unwritable)) {
-		s += " " + unwritableMessage(path, spec.unwritable[path]) + "."
+	for _, name := range slices.Sorted(maps.Keys(spec.unwritable)) {
+		s += " " + unwritableMessage(name, spec.unwritable[name]) + "."
 	}
 	return s
 }

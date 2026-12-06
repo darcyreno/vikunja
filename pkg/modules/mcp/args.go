@@ -22,7 +22,6 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"strings"
 )
 
 func decodeArgs(spec *toolSpec, raw json.RawMessage) (map[string]json.RawMessage, error) {
@@ -66,24 +65,25 @@ func decodeToolArgs(spec *toolSpec, raw json.RawMessage, dst any) error {
 
 func (s *toolSpec) unwritableHints(instance map[string]any) []string {
 	var out []string
-	for _, path := range slices.Sorted(maps.Keys(s.unwritable)) {
-		if hasPath(instance, strings.Split(path, ".")) {
-			out = append(out, unwritableMessage(path, s.unwritable[path]))
+	for _, name := range slices.Sorted(maps.Keys(s.unwritable)) {
+		if hasProperty(instance, name) {
+			out = append(out, unwritableMessage(name, s.unwritable[name]))
 		}
 	}
 	return out
 }
 
-func hasPath(v any, path []string) bool {
-	if len(path) == 0 {
+// Covers tasks_update (root) and tasks_bulk_update (under values).
+func hasProperty(instance map[string]any, name string) bool {
+	if _, ok := instance[name]; ok {
 		return true
 	}
-	switch v := v.(type) {
-	case map[string]any:
-		child, ok := v[path[0]]
-		return ok && hasPath(child, path[1:])
-	case []any:
-		return slices.ContainsFunc(v, func(item any) bool { return hasPath(item, path) })
+	for _, v := range instance {
+		if obj, ok := v.(map[string]any); ok {
+			if _, ok := obj[name]; ok {
+				return true
+			}
+		}
 	}
 	return false
 }
