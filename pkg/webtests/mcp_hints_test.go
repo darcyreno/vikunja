@@ -120,7 +120,7 @@ func TestMCP_Hints_FindActionOfDirectToolSaysCallDirectly(t *testing.T) {
 	}
 	args := map[string]any{"action": "Tasks-Bulk-Create"}
 	toolResultJSON(t, newAllScopesMCPClient(t).callTool("find_action", args), &out)
-	assert.Contains(t, out.Hint, "tasks_bulk_create is a direct tool; call it directly (its input schema is in tools/list).")
+	assert.Equal(t, "tasks_bulk_create is a direct tool; call it directly (its input schema is in tools/list).", out.Hint)
 
 	toolResultJSON(t, newMCPClient(t, mcpFullToken).callTool("find_action", args), &out)
 	assert.NotContains(t, out.Hint, "tasks_bulk_create")
