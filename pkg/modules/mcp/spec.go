@@ -106,7 +106,7 @@ func buildToolSpec(oapi *huma.OpenAPI, op *huma.Operation) (*toolSpec, error) {
 		body = inliner{oapi: oapi, strip: true, keep: writableReadOnly[op.OperationID]}.inline(body, 0, "")
 		hasBody = true
 		for name, prop := range body.Properties {
-			if prop.ReadOnly || fromPath[name] {
+			if fromPath[name] {
 				continue
 			}
 			if _, clash := props[name]; clash {
@@ -247,13 +247,13 @@ func bodySchemaOp(oapi *huma.OpenAPI, op *huma.Operation) *huma.Operation {
 	return item.Put
 }
 
-// Nested Label and User objects name an existing record by id, so they keep it although it is read-only.
+// Nested references name an existing record by its read-only id.
 var referenceSchemas = map[string]bool{
 	"Label": true,
 	"User":  true,
 }
 
-// Read-only properties some operations write anyway, by dotted path from the body root; array levels are implicit.
+// Dotted paths from the body root; array levels are implicit.
 var writableReadOnly = map[string]map[string]*huma.Schema{
 	"tasks-bulk-create": {
 		"tasks.assignees": assigneeIDs("The users to assign to this task, by id."),
@@ -263,7 +263,6 @@ var writableReadOnly = map[string]map[string]*huma.Schema{
 	},
 }
 
-// The write path reads only the user id.
 func assigneeIDs(description string) *huma.Schema {
 	return &huma.Schema{
 		Type:        "array",
@@ -283,7 +282,6 @@ func assigneeIDs(description string) *huma.Schema {
 	}
 }
 
-// inliner expands refs; with strip set it also drops read-only properties, which an input never carries.
 type inliner struct {
 	oapi  *huma.OpenAPI
 	strip bool
@@ -293,6 +291,7 @@ type inliner struct {
 func inlineRefs(oapi *huma.OpenAPI, s *huma.Schema, depth int) *huma.Schema {
 	return inliner{oapi: oapi}.inline(s, depth, "")
 }
+
 func (in inliner) inline(s *huma.Schema, depth int, path string) *huma.Schema {
 	if s == nil {
 		return nil
@@ -358,6 +357,7 @@ func (in inliner) inline(s *huma.Schema, depth int, path string) *huma.Schema {
 	}
 	return s
 }
+
 func (in inliner) readOnly(s *huma.Schema) bool {
 	if s.ReadOnly {
 		return true
@@ -368,6 +368,7 @@ func (in inliner) readOnly(s *huma.Schema) bool {
 	target := in.oapi.Components.Schemas.SchemaFromRef(s.Ref)
 	return target != nil && target.ReadOnly
 }
+
 func toJSONSchema(oapi *huma.OpenAPI, s *huma.Schema) (*jsonschema.Schema, error) {
 	raw, err := json.Marshal(inlineRefs(oapi, s, 0))
 	if err != nil {
