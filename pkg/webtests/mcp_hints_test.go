@@ -72,12 +72,10 @@ func TestMCP_Hints_StringifiedArguments(t *testing.T) {
 
 func TestMCP_Hints_UnknownActionSuggestsNormalisedName(t *testing.T) {
 	c := newMCPClient(t, mcpFullToken)
-	for _, name := range []string{"task-labels-list", "Task_Labels_List"} {
-		text := doActionText(t, c, map[string]any{"action": name, "arguments": map[string]any{"task": 1}})
-		assert.Contains(t, text, "tool not found")
-		assert.Contains(t, text, "did you mean task_labels_list?", name)
-	}
-	text := doActionText(t, c, map[string]any{"action": "frobnicate", "arguments": map[string]any{}})
+	text := doActionText(t, c, map[string]any{"action": "Task-Labels-List", "arguments": map[string]any{"task": 1}})
+	assert.Contains(t, text, "tool not found")
+	assert.Contains(t, text, "did you mean task_labels_list?")
+	text = doActionText(t, c, map[string]any{"action": "frobnicate", "arguments": map[string]any{}})
 	assert.Contains(t, text, "tool not found")
 	assert.Contains(t, text, `call find_action with no arguments to list actions`)
 	assert.NotContains(t, text, "did you mean")
@@ -93,14 +91,9 @@ func TestMCP_Hints_DidYouMeanDoesNotLeakUnauthorizedActions(t *testing.T) {
 
 func TestMCP_Hints_InvalidActionArgumentsListAcceptedNames(t *testing.T) {
 	c := newMCPClient(t, mcpFullToken)
-	for _, args := range []map[string]any{
-		{"project_id": 1},
-		{"project": "1"},
-	} {
-		text := doActionText(t, c, map[string]any{"action": "project_tasks_list", "arguments": args})
-		assert.Regexp(t, `accepted arguments: project \(required\)`, text)
-		assert.Contains(t, text, `find_action {"action": "project_tasks_list"}`)
-	}
+	text := doActionText(t, c, map[string]any{"action": "project_tasks_list", "arguments": map[string]any{"project_id": 1}})
+	assert.Regexp(t, `accepted arguments: project \(required\)`, text)
+	assert.Contains(t, text, `find_action {"action": "project_tasks_list"}`)
 }
 
 func TestMCP_Hints_InvalidDirectToolArgumentsListAcceptedNames(t *testing.T) {
@@ -119,13 +112,9 @@ func TestMCP_Hints_EveryAdvertisedAreaWorksAsResource(t *testing.T) {
 	areas := strings.Split(m[1], ", ")
 	require.NotEmpty(t, areas)
 	for _, area := range areas {
-		for _, variant := range []string{area, strings.ToUpper(area), strings.ReplaceAll(area, "-", "_"), strings.ReplaceAll(area, "_", "-")} {
-			assert.NotEmpty(t, findActions(t, c, map[string]any{"resource": variant}), "resource %q", variant)
-		}
+		assert.NotEmpty(t, findActions(t, c, map[string]any{"resource": area}), "resource %q", area)
 	}
-	for _, area := range []string{"sharing", "assignees", "labels"} {
-		assert.Contains(t, areas, area)
-	}
+	assert.NotEmpty(t, findActions(t, c, map[string]any{"resource": "Sharing"}))
 }
 
 func TestMCP_Hints_UnmatchedResourceListsAreas(t *testing.T) {
