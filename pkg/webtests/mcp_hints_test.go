@@ -73,6 +73,34 @@ func TestMCP_Hints_DidYouMeanDoesNotLeakUnauthorizedActions(t *testing.T) {
 	assert.Contains(t, text, "find_action")
 }
 
+func TestMCP_Hints_InvalidActionArgumentsListAcceptedNames(t *testing.T) {
+	c := newMCPClient(t, mcpFullToken)
+	for _, args := range []map[string]any{
+		{"project_id": 1},
+		{"project": "1"},
+	} {
+		text := doActionText(t, c, map[string]any{"action": "project_tasks_list", "arguments": args})
+		assert.Regexp(t, regexp.MustCompile(`accepted arguments: project \(required\)`), text)
+		assert.Contains(t, text, `find_action {"action": "project_tasks_list"}`)
+	}
+}
+
+func TestMCP_Hints_InvalidDirectToolArgumentsListAcceptedNames(t *testing.T) {
+	c := newMCPClient(t, mcpFullToken)
+	res := c.callTool("tasks_read", map[string]any{"task": 1, "bogus": true})
+	text := toolResultText(t, res)
+	assert.Contains(t, text, "accepted arguments: task (required)")
+	assert.NotContains(t, text, "find_action")
+}
+
+func TestMCP_Hints_AcceptedArgumentsKeepUnwritableHint(t *testing.T) {
+	c := newMCPClient(t, mcpFullToken)
+	text := toolResultText(t, c.callTool("tasks_update", map[string]any{"task": 1, "bucket_id": 2}))
+	assert.Contains(t, text, "task_bucket_update")
+	assert.Contains(t, text, "accepted arguments: ")
+	assert.Equal(t, 1, strings.Count(text, "task_bucket_update"))
+}
+
 func TestMCP_Hints_CorrectDoActionStillSucceeds(t *testing.T) {
 	c := newMCPClient(t, mcpFullToken)
 	res := c.callTool("do_action", map[string]any{"action": "task_labels_list", "arguments": map[string]any{"task": 1}})

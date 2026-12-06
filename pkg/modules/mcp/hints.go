@@ -18,6 +18,8 @@ package mcp
 
 import (
 	"encoding/json"
+	"maps"
+	"slices"
 	"strings"
 )
 
@@ -60,4 +62,21 @@ func didYouMean(name string, candidates []string) string {
 		}
 	}
 	return listActionsHint
+}
+
+// acceptedArgumentsHint lists the top-level arguments, required ones first.
+func (t *tool) acceptedArgumentsHint() string {
+	var required, optional []string
+	for _, name := range slices.Sorted(maps.Keys(t.spec.schema.Properties)) {
+		if slices.Contains(t.spec.schema.Required, name) {
+			required = append(required, name+" (required)")
+		} else {
+			optional = append(optional, name)
+		}
+	}
+	hint := "accepted arguments: " + strings.Join(append(required, optional...), ", ")
+	if !t.typed {
+		hint += `; full schema: find_action {"action": "` + t.name + `"}`
+	}
+	return hint
 }
