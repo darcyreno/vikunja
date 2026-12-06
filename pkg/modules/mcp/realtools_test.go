@@ -122,3 +122,24 @@ func TestRealTools_BulkTaskAssigneesAreIDOnly(t *testing.T) {
 	assert.NotContains(t, update.Properties, "id")
 	assert.NotContains(t, update.Properties, "labels")
 }
+
+func TestRealTools_UnwritableBucketID(t *testing.T) {
+	tools := realTools(t)
+	assert.NotContains(t, tools["tasks_update"].spec.schema.Properties, "bucket_id")
+	assert.Contains(t, tools["tasks_update"].description, "task_bucket_update")
+	assert.Contains(t, tools["tasks_create"].spec.schema.Properties, "bucket_id")
+	assert.NotContains(t, tools["tasks_create"].description, "task_bucket_update")
+	values := tools["tasks_bulk_update"].spec.schema.Properties["values"]
+	require.NotNil(t, values)
+	assert.NotContains(t, values.Properties, "bucket_id")
+}
+
+func TestRealTools_UnwritableHintOnlyWhenPassed(t *testing.T) {
+	spec := realTools(t)["tasks_update"].spec
+	_, err := decodeArgs(spec, json.RawMessage(`{"task":4,"bucket_id":1}`))
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "task_bucket_update")
+	_, err = decodeArgs(spec, json.RawMessage(`{"task":4,"bogus":1}`))
+	require.Error(t, err)
+	assert.NotContains(t, err.Error(), "task_bucket_update")
+}

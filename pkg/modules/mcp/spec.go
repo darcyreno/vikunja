@@ -35,6 +35,7 @@ type toolSpec struct {
 	params     map[string]*huma.Param
 	hasBody    bool
 	projection projection
+	unwritable map[string]string
 }
 
 func falseSchema() *jsonschema.Schema { return &jsonschema.Schema{Not: &jsonschema.Schema{}} }
@@ -103,7 +104,7 @@ func buildToolSpec(oapi *huma.OpenAPI, op *huma.Operation) (*toolSpec, error) {
 	hasBody := false
 	if _, body := bodyMedia(src); body != nil {
 		fromPath := boundToPathParams(oapi, body, params)
-		body = inliner{oapi: oapi, strip: true, keep: writableReadOnly[op.OperationID]}.inline(body, 0, "")
+		body = inliner{oapi: oapi, strip: true, keep: writableReadOnly[src.OperationID], drop: unwritable[src.OperationID]}.inline(body, 0, "")
 		hasBody = true
 		for name, prop := range body.Properties {
 			if prop.ReadOnly || fromPath[name] {
@@ -157,6 +158,7 @@ func buildToolSpec(oapi *huma.OpenAPI, op *huma.Operation) (*toolSpec, error) {
 		params:     params,
 		hasBody:    hasBody,
 		projection: proj,
+		unwritable: unwritable[src.OperationID],
 	}, nil
 }
 
@@ -263,6 +265,22 @@ var writableReadOnly = map[string]map[string]*huma.Schema{
 	},
 }
 
+// Body properties an operation accepts but never writes, by the same dotted paths, with what to do instead.
+var unwritable = map[string]map[string]string{
+	"tasks-update": {
+		"bucket_id": bucketMoveHint,
+	},
+	"tasks-bulk-update": {
+		"values.bucket_id": bucketMoveHint,
+	},
+}
+
+const bucketMoveHint = "move the task between kanban buckets with task_bucket_update"
+
+func unwritableMessage(path, hint string) string {
+	return path + " cannot be changed here; " + hint
+}
+
 // The write path reads only the user id.
 func assigneeIDs(description string) *huma.Schema {
 	return &huma.Schema{
@@ -288,6 +306,7 @@ type inliner struct {
 	oapi  *huma.OpenAPI
 	strip bool
 	keep  map[string]*huma.Schema
+	drop  map[string]string
 }
 
 func inlineRefs(oapi *huma.OpenAPI, s *huma.Schema, depth int) *huma.Schema {
@@ -319,6 +338,9 @@ func (in inliner) inline(s *huma.Schema, depth int, path string) *huma.Schema {
 			childPath := k
 			if path != "" {
 				childPath = path + "." + k
+			}
+			if _, dropped := in.drop[childPath]; dropped {
+				continue
 			}
 			if in.strip && in.readOnly(v) {
 				switch {

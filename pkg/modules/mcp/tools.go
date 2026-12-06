@@ -18,7 +18,9 @@ package mcp
 
 import (
 	"fmt"
+	"maps"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 
@@ -127,6 +129,9 @@ func describe(oapi *huma.OpenAPI, op *huma.Operation, spec *toolSpec) string {
 	}
 	if spec.hasFormatArg() {
 		s += " " + formatArgHint
+	}
+	for _, path := range slices.Sorted(maps.Keys(spec.unwritable)) {
+		s += " " + unwritableMessage(path, spec.unwritable[path]) + "."
 	}
 	return s
 }

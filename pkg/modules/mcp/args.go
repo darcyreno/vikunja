@@ -19,6 +19,10 @@ package mcp
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
 )
 
 func decodeArgs(spec *toolSpec, raw json.RawMessage) (map[string]json.RawMessage, error) {
@@ -42,6 +46,9 @@ func decodeArgs(spec *toolSpec, raw json.RawMessage) (map[string]json.RawMessage
 		}
 	}
 	if err := spec.resolved.Validate(instance); err != nil {
+		for _, hint := range spec.unwritableHints(instance) {
+			err = fmt.Errorf("%w; %s", err, hint)
+		}
 		return nil, err
 	}
 	return args, nil
@@ -55,4 +62,29 @@ func decodeToolArgs(spec *toolSpec, raw json.RawMessage, dst any) error {
 		return nil
 	}
 	return json.Unmarshal(raw, dst)
+}
+
+// Hints for the unwritable properties the call actually passes.
+func (s *toolSpec) unwritableHints(instance map[string]any) []string {
+	var out []string
+	for _, path := range slices.Sorted(maps.Keys(s.unwritable)) {
+		if hasPath(instance, strings.Split(path, ".")) {
+			out = append(out, unwritableMessage(path, s.unwritable[path]))
+		}
+	}
+	return out
+}
+
+func hasPath(v any, path []string) bool {
+	if len(path) == 0 {
+		return true
+	}
+	switch v := v.(type) {
+	case map[string]any:
+		child, ok := v[path[0]]
+		return ok && hasPath(child, path[1:])
+	case []any:
+		return slices.ContainsFunc(v, func(item any) bool { return hasPath(item, path) })
+	}
+	return false
 }
