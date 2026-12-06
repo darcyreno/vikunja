@@ -1082,7 +1082,7 @@ func (t *Task) Create(s *xorm.Session, a web.Auth) (err error) {
 	return createTask(s, t, a, true, true)
 }
 
-// clearUnstoredRelations drops read-only relations a client sent, which create never stores, so the response does not echo them.
+// Create never stores these; clear them so the response doesn't echo them.
 func (t *Task) clearUnstoredRelations() {
 	t.Labels = nil
 	t.RelatedTasks = nil

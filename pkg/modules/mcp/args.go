@@ -64,7 +64,6 @@ func decodeToolArgs(spec *toolSpec, raw json.RawMessage, dst any) error {
 	return json.Unmarshal(raw, dst)
 }
 
-// Hints for the unwritable properties the call actually passes.
 func (s *toolSpec) unwritableHints(instance map[string]any) []string {
 	var out []string
 	for _, path := range slices.Sorted(maps.Keys(s.unwritable)) {

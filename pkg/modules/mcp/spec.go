@@ -265,7 +265,7 @@ var writableReadOnly = map[string]map[string]*huma.Schema{
 	},
 }
 
-// Body properties an operation accepts but never writes, by the same dotted paths, with what to do instead.
+// Accepted by the schema but ignored on write.
 var unwritable = map[string]map[string]string{
 	"tasks-update": {
 		"bucket_id": bucketMoveHint,
