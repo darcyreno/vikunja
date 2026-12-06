@@ -17,6 +17,7 @@
 package mcp
 
 import (
+	"encoding/json"
 	"strings"
 )
 
@@ -24,4 +25,39 @@ import (
 
 func noActionMatchedHint(catalog []*tool) string {
 	return "No action matched. Call find_action with no arguments to list all action names. Areas: " + strings.Join(catalogAreas(catalog), ", ") + "."
+}
+
+const (
+	doActionShape       = `{"action": "<name>", "arguments": {...}}`
+	rootPropertiesHint  = `put the action's parameters under "arguments": ` + doActionShape
+	stringArgumentsHint = `"arguments" must be a JSON object, not a string containing JSON`
+	listActionsHint     = "call find_action with no arguments to list actions"
+)
+
+// doActionHint corrects the two ways a model malforms do_action's own shape.
+func doActionHint(raw json.RawMessage) string {
+	var root map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &root); err != nil {
+		return ""
+	}
+	for key := range root {
+		if key != "action" && key != "arguments" {
+			return rootPropertiesHint
+		}
+	}
+	if args := strings.TrimSpace(string(root["arguments"])); strings.HasPrefix(args, `"`) {
+		return stringArgumentsHint
+	}
+	return ""
+}
+
+// didYouMean suggests a name only from the candidates the caller may use.
+func didYouMean(name string, candidates []string) string {
+	want := normalizeName(name)
+	for _, c := range candidates {
+		if normalizeName(c) == want {
+			return "did you mean " + c + "?"
+		}
+	}
+	return listActionsHint
 }
