@@ -1859,7 +1859,7 @@ func updateTasks(s *xorm.Session, a web.Auth, t *Task, ids []int64, fields []str
 	if t.BucketID == 0 {
 		return tasks, nil
 	}
-	// Updates never move a task between buckets, so report where it actually is in the sent bucket's view.
+	// Updates don't move tasks; report the stored bucket in the sent bucket's view.
 	stored := []*TaskBucket{}
 	err = s.Where(builder.And(
 		builder.In("task_id", ids),
