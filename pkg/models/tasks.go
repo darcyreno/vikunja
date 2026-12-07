@@ -1855,6 +1855,26 @@ func updateTasks(s *xorm.Session, a web.Auth, t *Task, ids []int64, fields []str
 		}
 		tasks = append(tasks, nt)
 	}
+
+	if t.BucketID == 0 {
+		return tasks, nil
+	}
+	// Updates never move a task between buckets, so report where it actually is in the sent bucket's view.
+	stored := []*TaskBucket{}
+	err = s.Where(builder.And(
+		builder.In("task_id", ids),
+		builder.In("project_view_id", builder.Select("project_view_id").From("buckets").Where(builder.Eq{"id": t.BucketID})),
+	)).Find(&stored)
+	if err != nil {
+		return nil, err
+	}
+	bucketByTask := make(map[int64]int64, len(stored))
+	for _, tb := range stored {
+		bucketByTask[tb.TaskID] = tb.BucketID
+	}
+	for _, task := range tasks {
+		task.BucketID = bucketByTask[task.ID]
+	}
 	return tasks, nil
 }
 
