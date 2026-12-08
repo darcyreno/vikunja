@@ -9,7 +9,7 @@
 
 services:
   vikunja:
-    build: {context: ., dockerfile: Dockerfile}
+    build: {context: ., dockerfile: Dockerfile.goaltend}
     expose: [3456]
     volumes:
       - files:/app/vikunja/files
