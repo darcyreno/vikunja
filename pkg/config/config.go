@@ -828,6 +828,9 @@ func InitConfig() {
 	anchorRootpathToConfigFile()
 
 	envErr := setConfigFromEnv()
+	if dbErr := applyDatabaseURL(os.Getenv("DATABASE_URL")); dbErr != nil {
+		log.Fatalf("config: %s", dbErr.Error())
+	}
 	readConfigValuesFromFiles()
 	anchorPathsToRootpath()
 

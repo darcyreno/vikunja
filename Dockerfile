@@ -30,7 +30,7 @@ RUN export PATH=$PATH:$GOPATH/bin && \
 	mage build:clean && \
     (cd build && mage release:xgo vikunja "${TARGETOS}/${TARGETARCH}/${TARGETVARIANT}")
 
-RUN mkdir -p /tmp && chmod 1777 /tmp
+RUN mkdir -p /tmp && chmod 1777 /tmp && mkdir -p /files-dir
 
 #  ┬─┐┬ ┐┌┐┐┌┐┐┬─┐┬─┐
 #  │┬┘│ │││││││├─ │┬┘
@@ -51,6 +51,9 @@ ENTRYPOINT [ "/app/vikunja/vikunja" ]
 EXPOSE 3456
 
 COPY --from=apibuilder --chown=1000:1000 --chmod=1777 /tmp /tmp
+# An empty files folder owned by the app user, so a new named volume mounted
+# there starts writable (Docker copies the folder's owner into the volume).
+COPY --from=apibuilder --chown=1000:1000 /files-dir /app/vikunja/files
 
 USER 1000
 
