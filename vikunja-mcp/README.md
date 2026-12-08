@@ -11,18 +11,18 @@ Tools: `list_projects`, `create_project`, `archive_project`, `unarchive_project`
 ## Install on a Mac
 
 ```sh
-GOWORK=off go install github.com/darcyreno/vikunja/mcp@latest   # -> ~/go/bin/mcp
+GOWORK=off go install github.com/darcyreno/vikunja/vikunja-mcp@latest   # -> ~/go/bin/vikunja-mcp
 # Store this machine's own Vikunja API token (Vikunja → Settings → API Tokens).
 # The command prompts for it; it never goes on the command line or in a file.
 security add-generic-password -s vikunja-mcp -a "$USER" -w
-claude mcp add --scope user vikunja -- ~/go/bin/mcp
+claude mcp add --scope user vikunja -- ~/go/bin/vikunja-mcp
 ```
 
 Codex (`~/.codex/config.toml`):
 
 ```toml
 [mcp_servers.vikunja]
-command = "/Users/<you>/go/bin/mcp"
+command = "/Users/<you>/go/bin/vikunja-mcp"
 ```
 
 Settings: `VIKUNJA_URL` (default https://tasks.darcyreno.com) and

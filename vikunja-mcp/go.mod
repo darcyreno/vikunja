@@ -1,4 +1,4 @@
-module github.com/darcyreno/vikunja/mcp
+module github.com/darcyreno/vikunja/vikunja-mcp
 
 go 1.27.4
 
